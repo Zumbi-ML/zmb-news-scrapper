@@ -1,0 +1,15 @@
+redis:
+  host: localhost
+  port: 6379
+  db: 0
+
+crawler:
+  seed_urls:
+    - https://www1.folha.uol.com.br/
+  max_depth: 2
+  user_agent: "Mozilla/5.0 (compatible; NewsCollector/1.0)"
+  timeout: 10
+  max_retries: 3
+
+logging:
+  level: "INFO"

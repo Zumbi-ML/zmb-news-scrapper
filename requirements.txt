@@ -1,0 +1,21 @@
+# Requisições HTTP e parsing HTML
+requests
+beautifulsoup4
+lxml
+lxml_html_clean
+
+# Armazenamento e mensageria
+redis
+pyyaml
+
+# API REST
+fastapi
+uvicorn[standard]
+
+# Testes
+pytest
+
+# Componentes externos (classificador e extrator)
+# Substitua as URLs pelos repositórios corretos ou instale localmente se necessário
+# zmb_classifiers @ git+https://github.com/sua-org/zmb-classifiers.git
+# zmb_newslink_extractor @ git+https://github.com/sua-org/zmb-newslink-extractor.git
