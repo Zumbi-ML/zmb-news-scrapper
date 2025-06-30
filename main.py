@@ -25,13 +25,12 @@ def run(config_path="config.yaml"):
 
     while queue:
         url, depth = queue.popleft()
-        print(" [INFO] Visiting:", url, "at depth:", depth)
+        print(f" [DEPTH: {depth}] Visiting: {url}")
 
         if store.already_visited(url):
             continue
 
         links = collect_links(url, config)
-        print(f"[INFO] Found {len(links)} links on {url}")
         for link in links:
             if not store.already_visited(link) and (depth + 1) <= max_depth:
                 queue.append((link, depth + 1))
@@ -39,9 +38,9 @@ def run(config_path="config.yaml"):
         if is_article(url):
             article = process_article(url)
             if article:
+                print(f"\t[MATCH]")
                 store.store_article(article)
-
-        store.mark_visited(url)
+            store.mark_visited(url)
 
 if __name__ == "__main__":
     run()
