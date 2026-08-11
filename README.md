@@ -96,6 +96,35 @@ MAX_DEPTH=3 PYTHONPATH=src python main.py
 # [DEBUG] Depth 1: 23 links novos  
 ```
 
+### Anti-bloqueio (rotação de IP/User-Agent)
+
+**Toda** requisição HTTP do pipeline passa por `scrapper/http_client.py` — tanto a
+coleta de links (`crawler.py`) quanto o **download das matérias** (via
+`zmb_newslink_extractor`, injetado por `processor.py`). Configuração na seção
+`http` do `config.yaml`:
+
+- **Rotação de User-Agent** — sorteia um UA da lista `http.user_agents` por requisição
+  (se vazia, usa `crawler.user_agent`).
+- **Rotação de IP via proxies** — `http.proxies` aceita `http://host:porta`,
+  `http://usuario:senha@host:porta` ou `socks5h://127.0.0.1:9050` (Tor). Vazio =
+  conexão direta. Estratégia `round_robin` (padrão) ou `random`; proxy que falha
+  entra em `proxy_cooldown` segundos antes de ser reutilizado.
+- **Tor** — com `http.tor.enabled: true`, ao tomar bloqueio o cliente pede um novo
+  IP ao Tor (`NEWNYM`, porta de controle 9051 via `stem`). Requer Tor local rodando.
+- **Bloqueio/limite (403/429/503…)** — reidera com backoff exponencial + jitter,
+  honrando o cabeçalho `Retry-After` (429/503). Status definitivo (ex.: 404) não gera retry.
+- **Throttle** — atraso sorteado em `[min_delay, max_delay]` segundos entre requisições.
+
+> **Padrão do `config.yaml`:** roteia tudo via Tor (`socks5h://127.0.0.1:9050` +
+> `tor.enabled`). Para desligar o Tor, esvazie `http.proxies` e ponha
+> `tor.enabled: false` (aí só rotaciona o User-Agent). Para usar proxies próprios
+> em vez do Tor, troque a lista `http.proxies`.
+
+> **Extrator (`zmb-newslink-extractor`):** o download é desacoplado do parse —
+> `extract_folha_article(url, fetch=None)`. Sem `fetch`, cai no download padrão via
+> Tor (legado). O `processor.py` injeta um `fetch` que usa o `HttpClient` acima,
+> unificando o anti-bloqueio.
+
 ### Consultas úteis no Redis  
 ```bash
 redis-cli  
