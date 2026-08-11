@@ -6,10 +6,50 @@ redis:
 crawler:
   seed_urls:
     - https://www1.folha.uol.com.br/
-  max_depth: 3
+  max_depth: 5
+  # user_agent/timeout/max_retries abaixo são legados: usados só como fallback
+  # se a seção `http` não definir os equivalentes.
   user_agent: "Mozilla/5.0 (compatible; NewsCollector/1.0)"
   timeout: 10
   max_retries: 3
+
+# Camada HTTP com anti-bloqueio (rotação de IP/User-Agent, backoff, throttle).
+http:
+  # Rotação de User-Agent. Se a lista ficar vazia, cai para crawler.user_agent.
+  user_agents:
+    - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+    - "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15"
+    - "Mozilla/5.0 (X11; Linux x86_64; rv:126.0) Gecko/20100101 Firefox/126.0"
+
+  # Rotação de IP via proxies. Vazio = conexão direta (sem proxy).
+  # Formatos: "http://host:port", "http://usuario:senha@host:port" ou,
+  # para Tor, "socks5h://127.0.0.1:9050" (requer Tor local + PySocks).
+  proxies:
+    - "socks5h://127.0.0.1:9050"
+  proxy_strategy: "round_robin"   # ou "random"
+  proxy_cooldown: 120             # segundos de descanso para proxy que falha
+
+  # Renovação de IP do Tor (NEWNYM) ao tomar bloqueio. Requer stem + Tor com
+  # porta de controle habilitada. Deixe enabled: false para não usar Tor.
+  tor:
+    enabled: true
+    control_host: "127.0.0.1"
+    control_port: 9051
+    password: null                # null = CookieAuthentication (padrão do torrc)
+    newnym_wait: 10               # segundos mínimos entre trocas de identidade
+
+  timeout: 15
+  max_retries: 4
+  backoff_base: 1.0               # espera ~= backoff_base * 2**tentativa (+ jitter)
+  backoff_max: 60.0
+  respect_retry_after: true       # honra o cabeçalho Retry-After em 429/503
+
+  # Throttle entre requisições: atraso sorteado em [min_delay, max_delay] segundos.
+  min_delay: 1.0
+  max_delay: 3.0
+
+  # Status que disparam rotação de IP/UA + retry com backoff.
+  block_statuses: [403, 407, 408, 429, 500, 502, 503, 504]
 
 logging:
   level: "INFO"

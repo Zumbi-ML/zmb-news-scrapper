@@ -1,7 +1,8 @@
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
-import requests
-from time import sleep
+
+from scrapper.http_client import build_http_client
+
 
 def extract_links(html_content, base_url):
     links = set()
@@ -12,24 +13,20 @@ def extract_links(html_content, base_url):
             links.add(full_url)
     return links
 
-def collect_links(base_url, config):
-    crawler_cfg = config.get("crawler", {})
-    headers = {
-        "User-Agent": crawler_cfg.get("user_agent", "Mozilla/5.0 (compatible; NewsCollector/1.0)")
-    }
-    timeout = crawler_cfg.get("timeout", 10)
-    max_retries = crawler_cfg.get("max_retries", 3)
 
-    for attempt in range(max_retries):
-        try:
-            response = requests.get(base_url, headers=headers, timeout=timeout)
-            if response.status_code != 200:
-                return []
+def collect_links(base_url, config, client=None):
+    """Coleta links de matérias a partir de ``base_url``.
 
-            return list(extract_links(response.text, base_url))
+    A requisição usa o :class:`~scrapper.http_client.HttpClient`, que rotaciona
+    IP (proxy) e User-Agent e trata bloqueio (403/429...) com backoff. Passe um
+    ``client`` compartilhado (recomendado, para preservar o estado de rotação
+    entre chamadas); se omitido, um cliente é criado a partir do ``config``.
+    """
+    if client is None:
+        client = build_http_client(config)
 
-        except Exception as e:
-            print(f"[Tentativa {attempt+1}] Erro ao coletar links de {base_url}: {e}")
-            sleep(1)
+    response = client.get(base_url)
+    if response is None:
+        return []
 
-    return []
+    return list(extract_links(response.text, base_url))

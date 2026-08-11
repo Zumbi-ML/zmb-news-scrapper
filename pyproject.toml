@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zmb-news-scrapper"
+version = "0.2.0"
+description = "Coletor de matérias: crawler BFS + anti-bloqueio (rotação IP/UA) + dedup canônico (Redis) + extração/classificação."
+requires-python = ">=3.8"
+dependencies = [
+    "zmb-core",                 # dedup canônico compartilhado (seen/url_key)
+    "zmb-newslink-extractor",   # parse (adapters multi-fonte)
+    "zmb-classifiers",          # filtro de relevância na coleta
+    "redis",
+    "pyyaml",
+    "beautifulsoup4",
+    "requests",
+    "stem",                     # Tor NEWNYM
+    "PySocks",                  # proxies socks5h
+]
+
+[project.optional-dependencies]
+api = ["fastapi", "uvicorn"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["scrapper*"]
+exclude = ["venv*", "tests*", "scripts*"]
